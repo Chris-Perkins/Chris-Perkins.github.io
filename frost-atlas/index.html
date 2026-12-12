@@ -862,10 +862,32 @@ select option {
   background: linear-gradient(#483b31, #231b1a);
   border-radius: 50%;
 }
-.pin > .ico {
-  width: 19px;
-  height: 19px;
-  stroke-width: 1.7;
+.pinRank {
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1;
+}
+.pinDensity {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  background: #101925;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.pinDensity.above {
+  top: auto;
+  bottom: calc(100% + 2px);
+}
+.pin:not(:hover):not(:focus-visible) .pinDensity.crowded {
+  visibility: hidden;
 }
 .pin.active {
   width: 40px;
@@ -879,9 +901,8 @@ select option {
     0 0 21px 5px #1b9cf590;
   z-index: 3;
 }
-.pin.active > .ico {
-  width: 24px;
-  height: 24px;
+.pin.active .pinRank {
+  font-size: 18px;
 }
 .pin:hover,
 .cluster:hover,
@@ -899,8 +920,8 @@ select option {
   background: #4d4132;
   border-color: #bfb097;
 }
-.pin.other svg {
-  width: 14px;
+.pin.other .pinRank {
+  font-size: 12px;
 }
 .pinlabel {
   position: absolute;
@@ -1872,6 +1893,8 @@ td:first-child {
   padding: 12px 0;
 }
 #pins .mapLegend {
+  max-width: calc(100% - 32px);
+  flex-wrap: wrap;
   top: 16px;
   left: 16px;
   transform: none;
@@ -2221,13 +2244,15 @@ function skinning(f) {
     '<img src="' + art('inv_misc_pelt_wolf_01') + '" alt=""></span>'
   );
 }
+const densityValue = (f) => f.density.toFixed(1);
 function density(f) {
   const type = f.density >= 19 ? 'high' : f.density >= 10 ? 'mid' : 'low';
   return (
     '<span class="density ' +
     type +
-    '"><span class="bars"><i></i><i></i><i></i></span>' +
-    { high: 'High', mid: 'Medium', low: 'Low' }[type] +
+    '" title="Mapped spawn points per 100-yard-radius circle">' +
+    '<span class="bars"><i></i><i></i><i></i></span>' +
+    densityValue(f) +
     '</span>'
   );
 }
@@ -2726,6 +2751,8 @@ function draw() {
     const list = farms.filter(
       (f) => f.z === view && (matches.includes(f) || (others && allowed(f) && byText(f))),
     );
+    // Rank before zoom hides the selected pin. Ties share their position.
+    const rank = (farm) => 1 + list.filter((f) => f.density > farm.density).length;
     if (!list.length) show('No farms match here');
     if (a && a.z === view) {
       const r = ((200 * a.r) / z.w) * zoom;
@@ -2741,7 +2768,8 @@ function draw() {
     }
     if (a?.z === view && zoom > 1.8 && $('showSpawns').checked) {
       s +=
-        '<div class="mapLegend legend"><i class="dot"></i> Spawn ' +
+        '<div class="mapLegend legend">#' + rank(a) + ' · Density ' + densityValue(a) +
+        ' <i class="dot"></i> Spawn ' +
         ($('showDanger').checked ? '<i class="dot risk"></i> Avoid' : '') +
         '</div>';
     }
@@ -2749,7 +2777,9 @@ function draw() {
       const active = a === f,
         other = !matches.includes(f),
         label = active || $('showLabels').checked;
-      const below = f.y * zoom + ty * 100 < 18;
+      const y = f.y * zoom + ty * 100;
+      const below = y < 18;
+      const position = rank(f);
       if (active && zoom > 1.8 && $('showSpawns').checked) continue;
       s +=
         '<button class="pin ' +
@@ -2765,14 +2795,46 @@ function draw() {
         lv(f) +
         ' · ' +
         fmt(f.x, f.y) +
-        '">' +
-        icon('skull') +
+        ' · Density rank ' + position + ' · Density ' + densityValue(f) + '">' +
+        '<span class="pinRank">' + position + '</span>' +
+        '<span class="pinDensity' + (y > 85 ? ' above' : '') + '">' + densityValue(f) + '</span>' +
         (label ? '<span class="pinlabel ' + (below ? 'below' : '') + '">' + esc(f.name) + '</span>' : '') +
         '</button>';
     }
   }
   pins.innerHTML = s;
+  if (z) placeDensities();
 }
+// Keep marker centers fixed. Prefer the selected farm, then the highest ranks.
+function placeDensities() {
+  const bounds = map.getBoundingClientRect();
+  const occupied = [...pins.querySelectorAll('.pin, .pinlabel, .mapLegend')].map((el) =>
+    el.getBoundingClientRect(),
+  );
+  const badges = [...pins.querySelectorAll('.pinDensity')].map((badge) => {
+    const pin = badge.parentElement;
+    const box = pin.getBoundingClientRect();
+    const { width, height } = badge.getBoundingClientRect();
+    const left = (box.left + box.right - width) / 2;
+    const rect = (top) => ({ left, right: left + width, top, bottom: top + height });
+    return {
+      badge,
+      priority: pin.classList.contains('active') ? 0 : Number(pin.querySelector('.pinRank').textContent),
+      below: rect(box.bottom),
+      above: rect(box.top - height),
+    };
+  });
+  const fits = (r) =>
+    r.top >= bounds.top && r.bottom <= bounds.bottom &&
+    !occupied.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top);
+  for (const { badge, priority, below, above } of badges.sort((a, b) => a.priority - b.priority)) {
+    const spot = fits(below) ? below : fits(above) ? above : null;
+    badge.classList.toggle('above', spot === above || (!spot && below.bottom > bounds.bottom));
+    badge.classList.toggle('crowded', !spot && priority !== 0);
+    if (spot) occupied.push(spot);
+  }
+}
+new ResizeObserver(placeDensities).observe(map);
 function hover(e) {
   const [x, y] = point(e),
     u = clamp((100 * (x - tx)) / zoom, 0, 100),
@@ -2788,7 +2850,7 @@ function hover(e) {
     note = '';
   if (t.dataset.id) {
     const f = farms.find((f) => f.id === t.dataset.id);
-    txt = f.name + ' · ' + lv(f);
+    txt = f.name + ' · ' + lv(f) + ' · Density ' + densityValue(f);
     note =
       fmt(f.x, f.y) + '  ·  ' + f.spots.length + ' points' + (matches.includes(f) ? '' : ' · Other level');
   } else if (t.dataset.go) {
@@ -3198,7 +3260,7 @@ function showLoot(f, unitId = '') {
 function guide(f) {
   showModal(
     '<h2>Using Frost Atlas</h2><p>Choose your level and faction to compare mage AoE farms. Search a mob, zone, subzone or drop across all levels. Change the level or remove the All levels chip to narrow a search.</p>' +
-      '<h3>Reading the map</h3><p>Click a skull to select a camp, then click it again to zoom closer. Scroll to zoom, drag to pan, and right-click to move from zone to continent to world. On touch screens use the arrow or the map path above the map. Select Farm details for loot and mob abilities. Use the dropdown in the loot table to compare individual NPCs.</p><div class="legend"><i class="dot"></i> Mapped spawn <i class="dot risk"></i> Nearby threat to avoid</div><p>Use Layers to show other levels in gray. Click coordinates to copy a TomTom waypoint. Your level, faction, bookmarks and item prices stay in this browser when local storage is available.</p>' +
+      '<h3>Reading the map</h3><p>On zone maps, numbered circles rank the displayed farms by density. Rank 1 is densest. Ties share a rank. The decimal badge shows mapped spawn points per 100-yard-radius circle. Select a farm or zoom in to see hidden badges on crowded maps. Click a circle to select a camp, then click it again to zoom closer. Scroll to zoom, drag to pan, and right-click to move from zone to continent to world. On touch screens use the arrow or the map path above the map. Select Farm details for loot and mob abilities. Use the dropdown in the loot table to compare individual NPCs.</p><div class="legend"><i class="dot"></i> Mapped spawn <i class="dot risk"></i> Nearby threat to avoid</div><p>Use Layers to show other levels in gray. Click coordinates to copy a TomTom waypoint. Your level, faction, bookmarks and item prices stay in this browser when local storage is available.</p>' +
       '<h3>How farms qualify</h3><p>The index covers ' +
       farms.length +
       ' candidate areas in ' +
