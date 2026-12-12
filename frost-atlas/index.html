@@ -1428,6 +1428,18 @@ td:first-child {
   color: #99afc6;
   margin-top: 2px;
 }
+.vendor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: 11px;
+}
+.vendor .cost {
+  color: #e0e9f4;
+}
 .priceEdit {
   color: #dce9f8;
   border-bottom: 1px dashed #7490aa;
@@ -3149,7 +3161,7 @@ function showLoot(f, unitId = '') {
     .join('');
   const rows = forecast.loot
     .map((r) => {
-      let [name, v, artName] = items[r.j];
+      const [name, vendorCopper, artName] = items[r.j];
       const chance = r.p < 0.01 ? '&lt;0.01' : Number(r.p.toFixed(2));
       const unitRates = (unitId ? [unitId] : f.ids)
         .map((i) => [i, units[i].drops.find((row) => row[0] === +r.j)])
@@ -3165,7 +3177,9 @@ function showLoot(f, unitId = '') {
         link('https://www.wowhead.com/forever/item=' + r.j, name) +
         '<small>' +
         [...r.sources].map((s) => sourceNames[s]).join(' + ') +
-        '</small></div></div></td><td>' +
+        '</small><span class="vendor">Vendor sell ' +
+        money(vendorCopper) +
+        '</span></div></div></td><td>' +
         chance +
         '%</td><td><button title="Edit price in copper" class="priceEdit ' +
         (r.j in prices ? 'changed' : '') +
@@ -3196,7 +3210,7 @@ function showLoot(f, unitId = '') {
       mobs +
       '<div class="smallrow"><h3>Estimated loot per kill</h3><button id="restore">Reset item prices</button></div>' +
       picker +
-      '<p class="note">Select an underlined price to enter your own in copper.</p><table><thead><tr><th>Item and source</th><th>Chance</th><th>Unit price</th><th>Per kill</th></tr></thead><tbody><tr><td>Loose coin</td><td>—</td><td>—</td><td>' +
+      '<p class="note">Vendor sell shows what a vendor pays for one item. Select an underlined unit price to change the estimate in copper.</p><table><thead><tr><th>Item and source</th><th>Chance</th><th>Unit price</th><th>Per kill</th></tr></thead><tbody><tr><td>Loose coin</td><td>—</td><td>—</td><td>' +
       money(forecast.coin) +
       '</td></tr>' +
       rows +
@@ -3272,7 +3286,7 @@ function guide(f) {
       '<p>The scanner excludes known casters, ranged attackers and many roots or nets within the marked circle and a 20-yard buffer. It also checks steep terrain and deep water. Abilities come mainly from Classic records. Forever-only enemies have less coverage. Verify patrols, buildings, caves and changes in game before a large pull.</p>' +
       '<h3>Level and density</h3><p>The average mob level must be no more than four below yours. Orange means more than two levels above you. The default permits at most 10% orange, estimated by weighting each spawn point equally and assuming even levels within each mob’s range. All levels bypasses the level window. The strict orange filter always applies when enabled.</p>' +
       '<p>Density compares the number of mapped points per equivalent 100-yard-radius circle. High means at least 19, medium at least 10. Best match rewards density, point count, level fit and value, with a boost for known camps. Points may include alternative positions of one mob. They do not predict simultaneous enemies or respawn time.</p>' +
-      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. The Skinning profession icon appears in full color for skinnable mobs. A slash means none, a shaded half means mixed, and a question mark means unknown. Hover over the icon or open the loot breakdown for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
+      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. The Skinning profession icon appears in full color for skinnable mobs. A slash means none, a shaded half means mixed, and a question mark means unknown. Hover over the icon or open the loot breakdown for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply to all estimates. The vendor sell price under each item stays visible when you edit the unit price. No auction fee or sale probability is assumed.</p>' +
       '<p>Rates use ' +
       link(
         'https://github.com/Questie/QuestieDB/blob/master/support/Forever/DropTables/classicItemDrops.lua',
