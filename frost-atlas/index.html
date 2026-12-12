@@ -2177,10 +2177,11 @@ const skinnable = new Set([
   250926, 251707, 256809, 257017, 259046, 259055, 263307, 263343, 268831,
 ]);
 const uncertainSkins = new Set([249228, 250927]); // Fleshflay Ravener, Shadowgale Ursera
+function skinStatus(id) {
+  return skinnable.has(+id) ? 'Yes' : uncertainSkins.has(+id) ? 'Unknown' : 'No';
+}
 function skinning(f) {
-  const states = f.ids.map((id) =>
-    skinnable.has(+id) ? 'Yes' : uncertainSkins.has(+id) ? 'Unknown' : 'No',
-  );
+  const states = f.ids.map(skinStatus);
   const status = states.every((s) => s === states[0]) ? states[0] : 'Mixed';
   const details = f.ids.map((id, i) => units[id].name + ' · ' + states[i]).join('\n');
   return (
@@ -3042,7 +3043,7 @@ function showLoot(f, unitId = '') {
         lv(u) +
         '<small>' +
         f.counts[i] +
-        ' points · ' +
+        ' points · Skin: ' + skinStatus(i) + ' · ' +
         esc(u.abilities.join(', ') || 'No abilities listed') +
         '</small></div><div class="foot">' +
         money(value) +
@@ -3177,7 +3178,7 @@ function guide(f) {
       '<p>The scanner excludes known casters, ranged attackers and many roots or nets within the marked circle and a 20-yard buffer. It also checks steep terrain and deep water. Abilities come mainly from Classic records. Forever-only enemies have less coverage. Verify patrols, buildings, caves and changes in game before a large pull.</p>' +
       '<h3>Level and density</h3><p>The average mob level must be no more than four below yours. Orange means more than two levels above you. The default permits at most 10% orange, estimated by weighting each spawn point equally and assuming even levels within each mob’s range. All levels bypasses the level window. The strict orange filter always applies when enabled.</p>' +
       '<p>Density compares the number of mapped points per equivalent 100-yard-radius circle. High means at least 19, medium at least 10. Best match rewards density, point count, level fit and value, with a boost for known camps. Points may include alternative positions of one mob. They do not predict simultaneous enemies or respawn time.</p>' +
-      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. Browse shows skinning separately. Mixed farms have different skinning results by mob. Hover over the label for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
+      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. Browse shows skinning separately. Mixed farms have different skinning results by mob. Hover over the label or open the loot breakdown for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
       '<p>Rates use ' +
       link(
         'https://github.com/Questie/QuestieDB/blob/master/support/Forever/DropTables/classicItemDrops.lua',
