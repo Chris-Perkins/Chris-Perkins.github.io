@@ -554,9 +554,15 @@ select option {
   gap: 4px;
 }
 .skin {
-  font-size: 11px;
-  white-space: nowrap;
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #a4b3c6;
 }
+.skin-Yes { color: var(--green); }
+.skin-Mixed { color: var(--gold); }
+.skin-Unknown { color: #8acdfb; }
 .facts {
   font-size: 12px;
   flex-wrap: wrap;
@@ -2184,9 +2190,21 @@ function skinning(f) {
   const states = f.ids.map(skinStatus);
   const status = states.every((s) => s === states[0]) ? states[0] : 'Mixed';
   const details = f.ids.map((id, i) => units[id].name + ' · ' + states[i]).join('\n');
+  const label = 'Skinning: ' + status;
+  const hide = 'M8 2Q12 5 16 2L21 6Q16 11 22 17L17 21Q12 18 7 21L2 17Q8 11 3 6Z';
+  const mark = {
+    Yes: '<path d="m8 12 3 3 5-6"/>',
+    No: '<path d="M3 3 21 21" stroke-width="3"/>',
+    Mixed: '<path fill="currentColor" stroke="none" d="M12 3.5V19.5Q9.5 19.5 7 21L2 17Q8 11 3 6L8 2Q10 3.5 12 3.5Z"/>',
+    Unknown: '<path d="M10 9a2.1 2.1 0 1 1 3 2l-1 1v1m0 3v.1"/>',
+  };
   return (
-    '<span class="skin' + (status === 'Yes' ? ' good' : '') + '" title="' +
-    esc(details) + '">Skin: ' + status + '</span>'
+    '<span class="skin skin-' + status + '" role="img" aria-label="' + label +
+    '" title="' + esc(label + '\n' + details) + '">' +
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path fill="currentColor" fill-opacity=".14" d="' + hide + '"/>' + mark[status] +
+    '</svg></span>'
   );
 }
 function density(f) {
@@ -3178,7 +3196,7 @@ function guide(f) {
       '<p>The scanner excludes known casters, ranged attackers and many roots or nets within the marked circle and a 20-yard buffer. It also checks steep terrain and deep water. Abilities come mainly from Classic records. Forever-only enemies have less coverage. Verify patrols, buildings, caves and changes in game before a large pull.</p>' +
       '<h3>Level and density</h3><p>The average mob level must be no more than four below yours. Orange means more than two levels above you. The default permits at most 10% orange, estimated by weighting each spawn point equally and assuming even levels within each mob’s range. All levels bypasses the level window. The strict orange filter always applies when enabled.</p>' +
       '<p>Density compares the number of mapped points per equivalent 100-yard-radius circle. High means at least 19, medium at least 10. Best match rewards density, point count, level fit and value, with a boost for known camps. Points may include alternative positions of one mob. They do not predict simultaneous enemies or respawn time.</p>' +
-      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. Browse shows skinning separately. Mixed farms have different skinning results by mob. Hover over the label or open the loot breakdown for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
+      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. The hide icon shows skinning eligibility. A check means all mobs, a slash means none, a half-filled hide means mixed, and a question mark means unknown. Hover over the icon or open the loot breakdown for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
       '<p>Rates use ' +
       link(
         'https://github.com/Questie/QuestieDB/blob/master/support/Forever/DropTables/classicItemDrops.lua',
