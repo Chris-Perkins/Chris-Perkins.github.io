@@ -548,9 +548,19 @@ select option {
   width: 13px;
   height: 13px;
 }
+.perMob {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.skin {
+  font-size: 11px;
+  white-space: nowrap;
+}
 .facts {
   font-size: 12px;
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 5px 7px;
   margin-top: 9px;
   color: #dbe2ed;
   line-height: 1.25;
@@ -628,7 +638,6 @@ select option {
 .facts small {
   color: #96a7bd;
   font-size: 11px;
-  margin-left: -5px;
 }
 .facts > .ico {
   width: 14px;
@@ -2148,6 +2157,37 @@ function money(copper) {
     '</span>'
   );
 }
+// NPCs with recorded Forever skins (Drop Tables / Forever DB) or ClassicDB SkinningLootId.
+const skinnable = new Set([
+  69, 113, 118, 205, 206, 213, 299, 428, 525, 565, 628, 681, 682, 683,
+  684, 686, 687, 705, 708, 736, 767, 768, 772, 822, 833, 834, 898, 920,
+  923, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1082, 1084, 1087, 1114,
+  1125, 1128, 1131, 1138, 1151, 1152, 1186, 1188, 1189, 1196, 1199, 1201, 1258, 1400,
+  1417, 1511, 1514, 1547, 1548, 1549, 1550, 1554, 1557, 1693, 1765, 1766, 1770, 1778,
+  1779, 1782, 1797, 1815, 1816, 1922, 1984, 2034, 2042, 2043, 2069, 2070, 2163, 2164,
+  2165, 2237, 2248, 2249, 2354, 2356, 2384, 2406, 2407, 2408, 2521, 2559, 2560, 2657,
+  2659, 2727, 2728, 2729, 2731, 2732, 2753, 2831, 2923, 2924, 2925, 2926, 2955, 2959,
+  2961, 2966, 3035, 3098, 3110, 3121, 3122, 3123, 3124, 3125, 3126, 3127, 3226, 3227,
+  3241, 3245, 3250, 3255, 3256, 3416, 3425, 3566, 3809, 3811, 4009, 4067, 4107, 4109,
+  4118, 4124, 4127, 4139, 4140, 4248, 4316, 4341, 4342, 4343, 4344, 4345, 4346, 4351,
+  4352, 4356, 4357, 5260, 5262, 5268, 5272, 5274, 5286, 5287, 5296, 5297, 5299, 5307,
+  5308, 5421, 5423, 5424, 5426, 5427, 5431, 6505, 6506, 6507, 6508, 7055, 7430, 7431,
+  7432, 7433, 7443, 7446, 7458, 8596, 8598, 8600, 8602, 8956, 8957, 8958, 8959, 8960,
+  8961, 9162, 9164, 9165, 9167, 9683, 11735, 11736, 11740, 244525, 248041, 249224, 249230, 250868,
+  250926, 251707, 256809, 257017, 259046, 259055, 263307, 263343, 268831,
+]);
+const uncertainSkins = new Set([249228, 250927]); // Fleshflay Ravener, Shadowgale Ursera
+function skinning(f) {
+  const states = f.ids.map((id) =>
+    skinnable.has(+id) ? 'Yes' : uncertainSkins.has(+id) ? 'Unknown' : 'No',
+  );
+  const status = states.every((s) => s === states[0]) ? states[0] : 'Mixed';
+  const details = f.ids.map((id, i) => units[id].name + ' · ' + states[i]).join('\n');
+  return (
+    '<span class="skin' + (status === 'Yes' ? ' good' : '') + '" title="' +
+    esc(details) + '">Skin: ' + status + '</span>'
+  );
+}
 function density(f) {
   const type = f.density >= 19 ? 'high' : f.density >= 10 ? 'mid' : 'low';
   return (
@@ -2344,8 +2384,8 @@ function renderList() {
         '</span><span class="facts">' +
         density(f) +
         '<em></em>' +
-        money(f.value) +
-        '<small>/ mob</small>' +
+        '<span class="perMob">' + money(f.value) + '<small>/ mob</small></span>' +
+        skinning(f) +
         (saved.has(f.id) ? icon('bookmark') : '') +
         '</span></span></button>',
     )
@@ -3137,7 +3177,7 @@ function guide(f) {
       '<p>The scanner excludes known casters, ranged attackers and many roots or nets within the marked circle and a 20-yard buffer. It also checks steep terrain and deep water. Abilities come mainly from Classic records. Forever-only enemies have less coverage. Verify patrols, buildings, caves and changes in game before a large pull.</p>' +
       '<h3>Level and density</h3><p>The average mob level must be no more than four below yours. Orange means more than two levels above you. The default permits at most 10% orange, estimated by weighting each spawn point equally and assuming even levels within each mob’s range. All levels bypasses the level window. The strict orange filter always applies when enabled.</p>' +
       '<p>Density compares the number of mapped points per equivalent 100-yard-radius circle. High means at least 19, medium at least 10. Best match rewards density, point count, level fit and value, with a boost for known camps. Points may include alternative positions of one mob. They do not predict simultaneous enemies or respawn time.</p>' +
-      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
+      '<h3>Gold per mob</h3><p>For each NPC, add its average coin to the sum of drop chance times sale price for each priced item. Combine mobs in proportion to their points. The default uses vendor prices, excludes skinning and unpriced items, and omits many rare drops. Browse shows skinning separately. Mixed farms have different skinning results by mob. Hover over the label for details. ClassicDB fills gaps in recorded Forever skins, so results may differ in game. Custom prices apply everywhere. No auction fee or sale probability is assumed.</p>' +
       '<p>Rates use ' +
       link(
         'https://github.com/Questie/QuestieDB/blob/master/support/Forever/DropTables/classicItemDrops.lua',
